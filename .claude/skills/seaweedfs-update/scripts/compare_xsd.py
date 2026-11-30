@@ -29,12 +29,11 @@ INCLUDE_COMMANDS = {
 
 # Commands to exclude (utilities, interactive, informational)
 EXCLUDE_COMMANDS = {
-    "help", "version",                          # informational
-    "shell", "autocomplete", "autocomplete.uninstall",  # interactive
-    "benchmark", "fix", "export", "upload", "download", "compact", "update",  # one-shot utilities
-    "scaffold", "mq.agent",                     # development/client tools
-    "filer.cat", "filer.copy", "filer.meta.scan", "filer.meta.tail",  # file utilities
-    "filer.sync.verify",                        # one-shot verification utility
+    "autocomplete", "autocomplete.uninstall", "benchmark", "compact",
+    "download", "export", "filer.cat", "filer.copy", "filer.meta.scan",
+    "filer.meta.tail", "filer.sync.verify", "fix",
+    "fix.recover",  # Offline, one-shot volume recovery.
+    "help", "mq.agent", "scaffold", "shell", "update", "upload", "version",
 }
 
 # Args types kept in the XSD on purpose even though no weed command backs them.

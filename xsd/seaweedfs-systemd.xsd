@@ -192,6 +192,7 @@
             <xs:element name="debug.port" type="xs:int" minOccurs="0"/>
             <xs:element name="defaultReplicaPlacement" type="xs:string" minOccurs="0"/>
             <xs:element name="defaultStoreDir" type="xs:string" minOccurs="0"/>
+            <xs:element name="digest" type="xs:string" minOccurs="0"/>
             <xs:element name="dirListLimit" type="xs:int" minOccurs="0"/>
             <xs:element name="disableDirListing" type="xs:boolean" minOccurs="0"/>
             <xs:element name="disableHttp" type="xs:boolean" minOccurs="0"/>
@@ -469,6 +470,7 @@
             <xs:element name="collection" type="xs:string" minOccurs="0"/>
             <xs:element name="collectionQuotaMB" type="xs:int" minOccurs="0"/>
             <xs:element name="concurrentReaders" type="xs:int" minOccurs="0"/>
+            <xs:element name="concurrentWriteMerge" type="xs:boolean" minOccurs="0"/>
             <xs:element name="concurrentWriters" type="xs:int" minOccurs="0"/>
             <xs:element name="cpuprofile" type="xs:string" minOccurs="0"/>
             <xs:element name="dataCenter" type="xs:string" minOccurs="0"/>
@@ -487,6 +489,7 @@
             <xs:element name="filer.path" type="xs:string" minOccurs="0"/>
             <xs:element name="fuse.congestionThreshold" type="xs:int" minOccurs="0"/>
             <xs:element name="fuse.maxBackground" type="xs:int" minOccurs="0"/>
+            <xs:element name="idmap" type="xs:boolean" minOccurs="0"/>
             <xs:element name="includeSystemEntries" type="xs:boolean" minOccurs="0"/>
             <xs:element name="localSocket" type="xs:string" minOccurs="0"/>
             <xs:element name="map.gid" type="xs:string" minOccurs="0"/>
@@ -494,6 +497,7 @@
             <xs:element name="memoryLimitMB" type="xs:int" minOccurs="0"/>
             <xs:element name="memprofile" type="xs:string" minOccurs="0"/>
             <xs:element name="metadataFlushSeconds" type="xs:int" minOccurs="0"/>
+            <xs:element name="nfsExport" type="xs:boolean" minOccurs="0"/>
             <xs:element name="nonempty" type="xs:boolean" minOccurs="0"/>
             <xs:element name="peer.advertise" type="xs:string" minOccurs="0"/>
             <xs:element name="peer.dataCenter" type="xs:string" minOccurs="0"/>
@@ -505,10 +509,12 @@
             <xs:element name="readRetryTime" type="tns:GoDuration" minOccurs="0"/>
             <xs:element name="readerCacheSizeMB" type="xs:int" minOccurs="0"/>
             <xs:element name="replication" type="xs:string" minOccurs="0"/>
+            <xs:element name="sseS3Read" type="xs:boolean" minOccurs="0"/>
             <xs:element name="sys.novncache" type="xs:boolean" minOccurs="0"/>
             <xs:element name="ttl" type="xs:int" minOccurs="0"/>
             <xs:element name="umask" type="xs:string" minOccurs="0"/>
             <xs:element name="volumeName" type="xs:string" minOccurs="0"/>
+            <xs:element name="volumeReadAuth" type="xs:boolean" minOccurs="0"/>
             <xs:element name="volumeServerAccess" type="xs:string" minOccurs="0"/>
             <xs:element name="windows.gid" type="xs:int" minOccurs="0"/>
             <xs:element name="windows.uid" type="xs:int" minOccurs="0"/>
@@ -532,6 +538,7 @@
             <xs:element name="filer.concurrentFileUploadLimit" type="xs:int" minOccurs="0"/>
             <xs:element name="filer.concurrentUploadLimitMB" type="xs:int" minOccurs="0"/>
             <xs:element name="filer.defaultReplicaPlacement" type="xs:string" minOccurs="0"/>
+            <xs:element name="filer.digest" type="xs:string" minOccurs="0"/>
             <xs:element name="filer.dirListLimit" type="xs:int" minOccurs="0"/>
             <xs:element name="filer.disableDirListing" type="xs:boolean" minOccurs="0"/>
             <xs:element name="filer.disableHttp" type="xs:boolean" minOccurs="0"/>
@@ -861,6 +868,7 @@
             <xs:element name="filer.concurrentFileUploadLimit" type="xs:int" minOccurs="0"/>
             <xs:element name="filer.concurrentUploadLimitMB" type="xs:int" minOccurs="0"/>
             <xs:element name="filer.defaultReplicaPlacement" type="xs:string" minOccurs="0"/>
+            <xs:element name="filer.digest" type="xs:string" minOccurs="0"/>
             <xs:element name="filer.dirListLimit" type="xs:int" minOccurs="0"/>
             <xs:element name="filer.disableDirListing" type="xs:boolean" minOccurs="0"/>
             <xs:element name="filer.disk" type="xs:string" minOccurs="0"/>
@@ -988,6 +996,7 @@
             <xs:element name="volume.readMode" type="xs:string" minOccurs="0"/>
             <xs:element name="volume.tags" type="xs:string" minOccurs="0"/>
             <xs:element name="webdav" type="xs:boolean" minOccurs="0"/>
+            <xs:element name="webdav.allowInsecureBind" type="xs:boolean" minOccurs="0"/>
             <xs:element name="webdav.cacheCapacityMB" type="xs:int" minOccurs="0"/>
             <xs:element name="webdav.cacheDir" type="xs:string" minOccurs="0"/>
             <xs:element name="webdav.cert.file" type="xs:string" minOccurs="0"/>
