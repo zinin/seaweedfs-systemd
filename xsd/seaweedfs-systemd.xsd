@@ -249,6 +249,8 @@
             <xs:element name="s3.localSocket" type="xs:string" minOccurs="0"/>
             <xs:element name="s3.metricsIp" type="xs:string" minOccurs="0"/>
             <xs:element name="s3.metricsPort" type="xs:int" minOccurs="0"/>
+            <xs:element name="s3.mq.broker" type="xs:boolean" minOccurs="0"/>
+            <xs:element name="s3.mq.broker.port" type="xs:int" minOccurs="0"/>
             <xs:element name="s3.port" type="xs:int" minOccurs="0"/>
             <xs:element name="s3.port.grpc" type="xs:int" minOccurs="0"/>
             <xs:element name="s3.port.https" type="xs:int" minOccurs="0"/>
@@ -411,6 +413,7 @@
             <xs:element name="iam.readOnly" type="xs:boolean" minOccurs="0"/>
             <xs:element name="iam.selfServiceRequiresGrant" type="xs:boolean" minOccurs="0"/>
             <xs:element name="iceberg.credentialDurationSeconds" type="xs:int" minOccurs="0"/>
+            <xs:element name="iceberg.credentialMinDurationSeconds" type="xs:int" minOccurs="0"/>
             <xs:element name="iceberg.credentialRole" type="xs:string" minOccurs="0"/>
             <xs:element name="idleTimeout" type="xs:int" minOccurs="0"/>
             <xs:element name="inflightUploadDataTimeout" type="tns:GoDuration" minOccurs="0"/>
@@ -421,6 +424,8 @@
             <xs:element name="localSocket" type="xs:string" minOccurs="0"/>
             <xs:element name="metricsIp" type="xs:string" minOccurs="0"/>
             <xs:element name="metricsPort" type="xs:int" minOccurs="0"/>
+            <xs:element name="mq.broker" type="xs:boolean" minOccurs="0"/>
+            <xs:element name="mq.broker.port" type="xs:int" minOccurs="0"/>
             <xs:element name="port" type="xs:int" minOccurs="0"/>
             <xs:element name="port.grpc" type="xs:int" minOccurs="0"/>
             <xs:element name="port.https" type="xs:int" minOccurs="0"/>
@@ -465,6 +470,7 @@
             <xs:element name="cacheDirMaxEntries" type="xs:int" minOccurs="0"/>
             <xs:element name="cacheDirWrite" type="xs:string" minOccurs="0"/>
             <xs:element name="cacheMetaTtlSec" type="xs:int" minOccurs="0"/>
+            <xs:element name="cacheMinFreeSpace" type="xs:string" minOccurs="0"/>
             <xs:element name="cacheSymlink" type="xs:boolean" minOccurs="0"/>
             <xs:element name="chunkSizeLimitMB" type="xs:int" minOccurs="0"/>
             <xs:element name="collection" type="xs:string" minOccurs="0"/>
@@ -487,6 +493,7 @@
             <xs:element name="dlm" type="xs:boolean" minOccurs="0"/>
             <xs:element name="filer" type="xs:string" minOccurs="0"/>
             <xs:element name="filer.path" type="xs:string" minOccurs="0"/>
+            <xs:element name="filer.tokenFile" type="xs:string" minOccurs="0"/>
             <xs:element name="fuse.congestionThreshold" type="xs:int" minOccurs="0"/>
             <xs:element name="fuse.maxBackground" type="xs:int" minOccurs="0"/>
             <xs:element name="idmap" type="xs:boolean" minOccurs="0"/>
@@ -623,6 +630,7 @@
             <xs:element name="s3.iam.readOnly" type="xs:boolean" minOccurs="0"/>
             <xs:element name="s3.iam.selfServiceRequiresGrant" type="xs:boolean" minOccurs="0"/>
             <xs:element name="s3.iceberg.credentialDurationSeconds" type="xs:int" minOccurs="0"/>
+            <xs:element name="s3.iceberg.credentialMinDurationSeconds" type="xs:int" minOccurs="0"/>
             <xs:element name="s3.iceberg.credentialRole" type="xs:string" minOccurs="0"/>
             <xs:element name="s3.idleTimeout" type="xs:int" minOccurs="0"/>
             <xs:element name="s3.inflightUploadDataTimeout" type="tns:GoDuration" minOccurs="0"/>
@@ -916,6 +924,8 @@
             <xs:element name="memprofile" type="xs:string" minOccurs="0"/>
             <xs:element name="metricsIp" type="xs:string" minOccurs="0"/>
             <xs:element name="metricsPort" type="xs:int" minOccurs="0"/>
+            <xs:element name="mq.broker" type="xs:boolean" minOccurs="0"/>
+            <xs:element name="mq.broker.port" type="xs:int" minOccurs="0"/>
             <xs:element name="rack" type="xs:string" minOccurs="0"/>
             <xs:element name="s3" type="xs:boolean" minOccurs="0"/>
             <xs:element name="s3.allowBackslashInKey" type="xs:boolean" minOccurs="0"/>
@@ -941,6 +951,7 @@
             <xs:element name="s3.iam.readOnly" type="xs:boolean" minOccurs="0"/>
             <xs:element name="s3.iam.selfServiceRequiresGrant" type="xs:boolean" minOccurs="0"/>
             <xs:element name="s3.iceberg.credentialDurationSeconds" type="xs:int" minOccurs="0"/>
+            <xs:element name="s3.iceberg.credentialMinDurationSeconds" type="xs:int" minOccurs="0"/>
             <xs:element name="s3.iceberg.credentialRole" type="xs:string" minOccurs="0"/>
             <xs:element name="s3.idleTimeout" type="xs:int" minOccurs="0"/>
             <xs:element name="s3.inflightUploadDataTimeout" type="tns:GoDuration" minOccurs="0"/>
