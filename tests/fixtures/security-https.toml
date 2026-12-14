@@ -1,0 +1,32 @@
+# mTLS on gRPC and HTTPS with client certificates on the master, volume and filer HTTP ports
+[grpc]
+ca = "/x/ca.crt"
+
+[grpc.master]
+cert = "/x/n.crt"
+key = "/x/n.key"
+
+[grpc.client]
+cert = "/x/n.crt"
+key = "/x/n.key"
+
+[https.master]
+cert = "/x/n.crt"
+key = "/x/n.key"
+ca = "/x/ca.crt"
+
+[https.volume]
+cert = "/x/n.crt"
+key = "/x/n.key"
+ca = "/x/ca.crt"
+
+[https.filer]
+cert = "/x/n.crt"
+key = "/x/n.key"
+ca = "/x/ca.crt"
+
+[https.client]
+enabled = true
+cert = "/x/n.crt"
+key = "/x/n.key"
+ca = "/x/ca.crt"

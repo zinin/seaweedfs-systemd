@@ -794,3 +794,142 @@ make_tmp_fixture() {
     [[ "$output" != *"Warning"* ]]
     grep -q -- '--ready' "$STUB_NOTIFY_LOG"
 }
+
+# --- Unit tests: security.toml and TLS for the readiness probes ---
+
+# bats test_tags=unit
+@test "security_toml_path: config-dir wins over the last search dir" {
+    local t=$BATS_TEST_TMPDIR
+    mkdir -p "$t/cfg" "$t/etc" "$t/home"
+    touch "$t/cfg/security.toml" "$t/etc/security.toml"
+    CONFIG_DIR="$t/cfg" RUN_DIR="" RUN_USER="" HOME="$t/home" SEAWEEDFS_SECURITY_DIRS="$t/etc"
+    run security_toml_path
+    [[ "$status" -eq 0 ]]
+    [[ "$output" == "$t/cfg/security.toml" ]]
+}
+
+# bats test_tags=unit
+@test "security_toml_path: falls back to SEAWEEDFS_SECURITY_DIRS" {
+    local t=$BATS_TEST_TMPDIR
+    mkdir -p "$t/cfg" "$t/run" "$t/home" "$t/local" "$t/etc"
+    touch "$t/etc/security.toml"
+    CONFIG_DIR="$t/cfg" RUN_DIR="$t/run" RUN_USER="" HOME="$t/home" SEAWEEDFS_SECURITY_DIRS="$t/local $t/etc"
+    run security_toml_path
+    [[ "$status" -eq 0 ]]
+    [[ "$output" == "$t/etc/security.toml" ]]
+}
+
+# bats test_tags=unit
+@test "security_toml_path: run-dir and home come before the system dirs" {
+    local t=$BATS_TEST_TMPDIR
+    mkdir -p "$t/cfg" "$t/run" "$t/home/.seaweedfs" "$t/etc"
+    touch "$t/home/.seaweedfs/security.toml" "$t/etc/security.toml"
+    CONFIG_DIR="$t/cfg" RUN_DIR="$t/run" RUN_USER="" HOME="$t/home" SEAWEEDFS_SECURITY_DIRS="$t/etc"
+    run security_toml_path
+    [[ "$output" == "$t/home/.seaweedfs/security.toml" ]]
+    touch "$t/run/security.toml"
+    run security_toml_path
+    [[ "$output" == "$t/run/security.toml" ]]
+}
+
+# bats test_tags=unit
+@test "security_toml_path: empty without any file" {
+    local t=$BATS_TEST_TMPDIR
+    mkdir -p "$t/cfg" "$t/home" "$t/etc"
+    CONFIG_DIR="$t/cfg" RUN_DIR="" RUN_USER="" HOME="$t/home" SEAWEEDFS_SECURITY_DIRS="$t/etc"
+    run security_toml_path
+    [[ "$status" -eq 0 ]]
+    [[ -z "$output" ]]
+}
+
+# bats test_tags=unit
+@test "load_probe_tls: https master and volume with a client certificate" {
+    load_probe_tls "${FIXTURES_DIR}/security-https.toml"
+    [[ "$PROBE_MASTER_SCHEME" == "https" ]]
+    [[ "$PROBE_VOLUME_SCHEME" == "https" ]]
+    [[ "${PROBE_TLS_ARGS[*]}" == "--cacert /x/ca.crt --cert /x/n.crt --key /x/n.key" ]]
+}
+
+# bats test_tags=unit
+@test "load_probe_tls: gRPC-only TLS keeps http and no args" {
+    load_probe_tls "${FIXTURES_DIR}/security-grpc-only.toml"
+    [[ "$PROBE_MASTER_SCHEME" == "http" ]]
+    [[ "$PROBE_VOLUME_SCHEME" == "http" ]]
+    [[ ${#PROBE_TLS_ARGS[@]} -eq 0 ]]
+}
+
+# bats test_tags=unit
+@test "load_probe_tls: no file keeps http and no args" {
+    PROBE_TLS_ARGS=(--stale)
+    load_probe_tls ""
+    [[ "$PROBE_MASTER_SCHEME" == "http" ]]
+    [[ "$PROBE_VOLUME_SCHEME" == "http" ]]
+    [[ ${#PROBE_TLS_ARGS[@]} -eq 0 ]]
+}
+
+# bats test_tags=unit
+@test "master_has_leader: https URL and client certificate under TLS" {
+    setup_stub_path
+    export STUB_CURL_DIR="${BATS_TEST_TMPDIR}/curl"
+    export STUB_CURL_ARGS="${BATS_TEST_TMPDIR}/curl-args"
+    stub_master_state "$STUB_CURL_DIR" 10001 10101 "srv:10001.20001" 1 1
+    load_probe_tls "${FIXTURES_DIR}/security-https.toml"
+    run master_has_leader 127.0.0.1 10001
+    [[ "$status" -eq 0 ]]
+    grep -qF "https://127.0.0.1:10001/cluster/status" "$STUB_CURL_ARGS"
+    grep -qF -- "--cacert /x/ca.crt --cert /x/n.crt --key /x/n.key" "$STUB_CURL_ARGS"
+}
+
+# bats test_tags=unit
+@test "wait_for_server_data: finds the cluster's security.toml and probes over https" {
+    setup_stub_path
+    local t=$BATS_TEST_TMPDIR
+    export STUB_CURL_DIR="$t/curl" STUB_CURL_REQUIRE_HTTPS=1 SEAWEEDFS_READY_TIMEOUT=3
+    stub_master_state "$STUB_CURL_DIR" 10001 10101 "srv:10001.20001" 3 3
+    mkdir -p "$t/cfg" "$t/home" "$t/etc"
+    cp "${FIXTURES_DIR}/security-https.toml" "$t/cfg/security.toml"
+    CONFIG_DIR="$t/cfg" RUN_DIR="" RUN_USER="" HOME="$t/home" SEAWEEDFS_SECURITY_DIRS="$t/etc"
+    ARGS=(-master.port=10001 -volume.port=10101)
+    run wait_for_server_data $$ "${EPOCHREALTIME/[.,]/}"
+    [[ "$status" -eq 0 ]]
+    [[ "$output" =~ Master\ has\ a\ leader\ and\ knows\ the\ volumes\ after\ [01]s ]]
+    [[ "$output" != *"Warning"* ]]
+}
+
+# --- Unit tests: environment through sudo and the weed command line ---
+
+# bats test_tags=unit
+@test "sudo_env_option: WEED_ names pass" {
+    SEAWEEDFS_PASS_ENV="WEED_ADMIN_PASSWORD" run sudo_env_option
+    [[ "$status" -eq 0 ]]
+    [[ "$output" == "--preserve-env=WEED_ADMIN_PASSWORD" ]]
+    SEAWEEDFS_PASS_ENV="WEED_A, WEED_B" run sudo_env_option
+    [[ "$output" == "--preserve-env=WEED_A,WEED_B" ]]
+    SEAWEEDFS_PASS_ENV="" run sudo_env_option
+    [[ "$status" -eq 0 ]]
+    [[ -z "$output" ]]
+}
+
+# bats test_tags=unit
+@test "sudo_env_option: other names are refused" {
+    SEAWEEDFS_PASS_ENV="PATH" run sudo_env_option
+    [[ "$status" -eq 1 ]]
+    [[ "$output" == *"Error:"* ]]
+    SEAWEEDFS_PASS_ENV="WEED_OK,LD_PRELOAD" run sudo_env_option
+    [[ "$status" -eq 1 ]]
+}
+
+# bats test_tags=unit
+@test "build_cmd: sudo gets --preserve-env only when asked" {
+    RUN_USER=u RUN_GROUP=g WEED_BINARY=/w CONFIG_DIR=/c LOGS_DIR=/l SERVICE_TYPE=admin
+    ARGS=(-port=1)
+    SEAWEEDFS_PASS_ENV="WEED_ADMIN_PASSWORD"
+    build_cmd
+    [[ "${CMD[*]}" == "sudo --preserve-env=WEED_ADMIN_PASSWORD -u u -g g -- /w -config_dir /c -logdir /l admin -port=1" ]]
+    SEAWEEDFS_PASS_ENV=""
+    build_cmd
+    [[ "${CMD[*]}" == "sudo -u u -g g -- /w -config_dir /c -logdir /l admin -port=1" ]]
+    RUN_USER="" RUN_GROUP=""
+    build_cmd
+    [[ "${CMD[*]}" == "/w -config_dir /c -logdir /l admin -port=1" ]]
+}
