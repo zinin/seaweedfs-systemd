@@ -193,13 +193,22 @@ server_http_host() {
 # LoadConfiguration, 4.53): -config_dir, the working directory, $HOME/.seaweedfs of the
 # user weed runs as, then /usr/local/etc/seaweedfs and /etc/seaweedfs. SEAWEEDFS_SECURITY_DIRS
 # replaces the last two (for tests). Reads CONFIG_DIR, RUN_DIR and RUN_USER set by main.
+# weed runs in RUN_DIR, so a relative -config_dir is relative to it, and a leading ~/ is
+# that user's home (util.ResolvePath).
 security_search_dirs() {
     local home=${HOME:-} dir
     if [[ -n "${RUN_USER:-}" ]]; then
         home=$(getent passwd "$RUN_USER" | cut -d: -f6 || true)
     fi
-    if [[ -n "${CONFIG_DIR:-}" ]]; then
-        echo "$CONFIG_DIR"
+    local config=${CONFIG_DIR:-}
+    # shellcheck disable=SC2088  # a literal ~/ in the configured path, as weed reads it
+    if [[ "$config" == "~/"* ]]; then
+        config="${home}/${config#"~/"}"
+    elif [[ -n "$config" && "$config" != /* && -n "${RUN_DIR:-}" ]]; then
+        config="${RUN_DIR}/${config}"
+    fi
+    if [[ -n "$config" ]]; then
+        echo "$config"
     fi
     if [[ -n "${RUN_DIR:-}" ]]; then
         echo "$RUN_DIR"

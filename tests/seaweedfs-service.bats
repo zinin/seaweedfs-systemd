@@ -933,3 +933,24 @@ make_tmp_fixture() {
     build_cmd
     [[ "${CMD[*]}" == "/w -config_dir /c -logdir /l admin -port=1" ]]
 }
+
+# bats test_tags=unit
+@test "security_toml_path: a relative config-dir is resolved from run-dir, as weed does" {
+    local t=$BATS_TEST_TMPDIR
+    mkdir -p "$t/run/conf" "$t/other/conf" "$t/home" "$t/etc"
+    touch "$t/run/conf/security.toml" "$t/other/conf/security.toml"
+    cd "$t/other"
+    CONFIG_DIR="conf" RUN_DIR="$t/run" RUN_USER="" HOME="$t/home" SEAWEEDFS_SECURITY_DIRS="$t/etc"
+    run security_toml_path
+    [[ "$output" == "$t/run/conf/security.toml" ]]
+}
+
+# bats test_tags=unit
+@test "security_toml_path: ~/ in config-dir is the home of the user weed runs as" {
+    local t=$BATS_TEST_TMPDIR
+    mkdir -p "$t/home/cfg" "$t/etc"
+    touch "$t/home/cfg/security.toml"
+    CONFIG_DIR="~/cfg" RUN_DIR="" RUN_USER="" HOME="$t/home" SEAWEEDFS_SECURITY_DIRS="$t/etc"
+    run security_toml_path
+    [[ "$output" == "$t/home/cfg/security.toml" ]]
+}
