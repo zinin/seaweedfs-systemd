@@ -965,3 +965,14 @@ make_tmp_fixture() {
     load_probe_tls "${FIXTURES_DIR}/security-https-relative.toml"
     [[ "${PROBE_TLS_ARGS[*]}" == "--cacert tls/ca.crt --cert tls/n.crt --key tls/n.key" ]]
 }
+
+# bats test_tags=unit
+@test "security_toml_path: without run-dir, the inherited working directory counts" {
+    local t=$BATS_TEST_TMPDIR
+    mkdir -p "$t/wd" "$t/home" "$t/etc"
+    touch "$t/wd/security.toml" "$t/etc/security.toml"
+    cd "$t/wd"
+    CONFIG_DIR="" RUN_DIR="" RUN_USER="" HOME="$t/home" SEAWEEDFS_SECURITY_DIRS="$t/etc"
+    run security_toml_path
+    [[ "$output" == "$t/wd/security.toml" ]]
+}

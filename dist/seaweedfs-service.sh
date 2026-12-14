@@ -210,8 +210,11 @@ security_search_dirs() {
     if [[ -n "$config" ]]; then
         echo "$config"
     fi
+    # weed works in RUN_DIR, or in the directory it inherits from this script without one
     if [[ -n "${RUN_DIR:-}" ]]; then
         echo "$RUN_DIR"
+    else
+        echo "$PWD"
     fi
     echo "${home}/.seaweedfs"
     for dir in ${SEAWEEDFS_SECURITY_DIRS:-/usr/local/etc/seaweedfs /etc/seaweedfs}; do
