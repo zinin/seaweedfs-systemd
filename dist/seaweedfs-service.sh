@@ -234,8 +234,9 @@ security_toml_path() {
 # Sets PROBE_MASTER_SCHEME and PROBE_VOLUME_SCHEME from security.toml FILE: https once
 # [https.master] or [https.volume] has a cert (weed then serves only HTTPS on that port),
 # and PROBE_TLS_ARGS from [https.client] when it is enabled: --cacert for the CA and
-# --cert/--key for the client certificate a server with a ca demands. Without FILE:
-# http and no arguments. An unreadable FILE warns and keeps http.
+# --cert/--key for the client certificate a server with a ca demands; relative paths
+# count from RUN_DIR, weed's working directory. Without FILE: http and no arguments.
+# An unreadable FILE warns and keeps http.
 load_probe_tls() {
     local file=$1 line
     PROBE_MASTER_SCHEME=http
@@ -252,7 +253,10 @@ load_probe_tls() {
             warning=*) echo "Warning: ${line#warning=}" ;;
         esac
     done < <(python3 -c '
-import sys, tomllib
+import os, sys, tomllib
+run_dir = sys.argv[2]
+def path(p):
+    return os.path.join(run_dir, p) if run_dir and not os.path.isabs(p) else p
 try:
     with open(sys.argv[1], "rb") as f:
         conf = tomllib.load(f)
@@ -271,11 +275,11 @@ if client.get("enabled") in (True, "true"):
     ca, cert, key = (str(client.get(k) or "").strip() for k in ("ca", "cert", "key"))
     if ca:
         print("arg=--cacert")
-        print("arg=" + ca)
+        print("arg=" + path(ca))
     if cert and key:
-        for a in ("--cert", cert, "--key", key):
+        for a in ("--cert", path(cert), "--key", path(key)):
             print("arg=" + a)
-' "$file")
+' "$file" "${RUN_DIR:-}")
 }
 
 # GET URL for the readiness probes: the body on stdout; returns 0 on HTTP 200, 2 if the

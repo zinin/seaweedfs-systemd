@@ -954,3 +954,14 @@ make_tmp_fixture() {
     run security_toml_path
     [[ "$output" == "$t/home/cfg/security.toml" ]]
 }
+
+# bats test_tags=unit
+@test "load_probe_tls: relative credential paths are resolved from run-dir, as weed does" {
+    RUN_DIR=/r
+    load_probe_tls "${FIXTURES_DIR}/security-https-relative.toml"
+    [[ "$PROBE_MASTER_SCHEME" == "https" ]]
+    [[ "${PROBE_TLS_ARGS[*]}" == "--cacert /r/tls/ca.crt --cert /r/tls/n.crt --key /r/tls/n.key" ]]
+    RUN_DIR=""
+    load_probe_tls "${FIXTURES_DIR}/security-https-relative.toml"
+    [[ "${PROBE_TLS_ARGS[*]}" == "--cacert tls/ca.crt --cert tls/n.crt --key tls/n.key" ]]
+}
