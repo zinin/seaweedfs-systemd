@@ -156,11 +156,11 @@ The service script runs weed through `sudo -u <run-user> -g <run-group>`, and su
 ```ini
 # /etc/systemd/system/seaweedfs@cluster1-admin.service.d/admin-password.conf
 [Service]
-EnvironmentFile=/etc/seaweedfs/admin.env
+EnvironmentFile=/etc/seaweedfs/admin-password.env
 Environment=SEAWEEDFS_PASS_ENV=WEED_ADMIN_PASSWORD
 ```
 
-The script then runs `sudo --preserve-env=WEED_ADMIN_PASSWORD -u … -g … -- weed …`. Any other name stops the start with an error. `seaweedfs-deps.sh` manages only its own `seaweedfs.conf` drop-ins and leaves such files alone.
+Do not name the file `admin.<extension>` (`admin.env`, `admin.toml`, …) in a directory where weed looks for its configuration (`/etc/seaweedfs` among them): `weed admin` takes such a file for its own optional config and, when only root can read it, logs `permission denied` at every start. The script then runs `sudo --preserve-env=WEED_ADMIN_PASSWORD -u … -g … -- weed …`. Any other name stops the start with an error. `seaweedfs-deps.sh` manages only its own `seaweedfs.conf` drop-ins and leaves such files alone.
 
 ### Dependencies Management
 
