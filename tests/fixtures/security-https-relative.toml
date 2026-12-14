@@ -1,0 +1,11 @@
+# HTTPS with client certificates given by paths relative to weed's working directory
+[https.master]
+cert = "tls/n.crt"
+key = "tls/n.key"
+ca = "tls/ca.crt"
+
+[https.client]
+enabled = true
+cert = "tls/n.crt"
+key = "tls/n.key"
+ca = "tls/ca.crt"

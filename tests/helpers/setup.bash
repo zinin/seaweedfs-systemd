@@ -53,21 +53,28 @@ exit 0
 STUB
     chmod +x "$stub_bin/systemd-notify"
 
-    # curl stub: answers http://HOST:PORT/PATH with the file STUB_CURL_DIR/PORT/PATH and
-    # HTTP code 200, or the code in PATH.code next to it; exits 7 (connection refused)
-    # if there is no such file. Honours -w with %{http_code} and \n. STUB_CURL_CALLS
-    # names a file that gets the URL of every call, STUB_CURL_ARGS one that gets all args.
+    # curl stub: answers http:// or https://HOST:PORT/PATH with the file STUB_CURL_DIR/PORT/PATH
+    # and HTTP code 200, or the code in PATH.code next to it; exits 7 (connection refused)
+    # if there is no such file. With STUB_CURL_REQUIRE_HTTPS=1 a plain http:// request gets
+    # HTTP 400, as a Go server with TLS answers it. Honours -w with %{http_code} and \n.
+    # STUB_CURL_CALLS names a file that gets the URL of every call, STUB_CURL_ARGS one that
+    # gets all args.
     cat > "$stub_bin/curl" <<'STUB'
 #!/bin/bash
 url="" format="" prev=""
 for a in "$@"; do
-    case "$a" in http://*) url=$a ;; esac
+    case "$a" in http://* | https://*) url=$a ;; esac
     [[ "$prev" == "-w" ]] && format=$a
     prev=$a
 done
 [[ -n "${STUB_CURL_CALLS:-}" ]] && echo "$url" >> "$STUB_CURL_CALLS"
 [[ -n "${STUB_CURL_ARGS:-}" ]] && echo "$*" >> "$STUB_CURL_ARGS"
-rest=${url#http://}
+if [[ "${STUB_CURL_REQUIRE_HTTPS:-}" == "1" && "$url" == http://* ]]; then
+    echo "Client sent an HTTP request to an HTTPS server."
+    [[ -n "$format" ]] && printf '%b' "${format//%\{http_code\}/400}"
+    exit 0
+fi
+rest=${url#*://}
 hostport=${rest%%/*}
 path=/${rest#*/}
 port=${hostport##*:}

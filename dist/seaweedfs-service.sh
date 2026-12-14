@@ -10,6 +10,12 @@ set -euo pipefail
 
 NS="http://zinin.ru/xml/ns/seaweedfs-systemd"
 
+# Readiness probes of a server: schemes of its master and volume HTTP ports and the curl
+# arguments for TLS (load_probe_tls). Plain HTTP until a security.toml says otherwise.
+PROBE_MASTER_SCHEME=http
+PROBE_VOLUME_SCHEME=http
+PROBE_TLS_ARGS=()
+
 # Validate service ID: only allow safe characters for XPath injection prevention
 validate_service_id() {
     local id=$1
@@ -183,13 +189,109 @@ server_http_host() {
     esac
 }
 
+# Directories where weed looks for security.toml, in weed's order (weed/util/config.go,
+# LoadConfiguration, 4.53): -config_dir, the working directory, $HOME/.seaweedfs of the
+# user weed runs as, then /usr/local/etc/seaweedfs and /etc/seaweedfs. SEAWEEDFS_SECURITY_DIRS
+# replaces the last two (for tests). Reads CONFIG_DIR, RUN_DIR and RUN_USER set by main.
+# weed runs in RUN_DIR, so a relative -config_dir is relative to it, and a leading ~/ is
+# that user's home (util.ResolvePath).
+security_search_dirs() {
+    local home=${HOME:-} dir
+    if [[ -n "${RUN_USER:-}" ]]; then
+        home=$(getent passwd "$RUN_USER" | cut -d: -f6 || true)
+    fi
+    local config=${CONFIG_DIR:-}
+    # shellcheck disable=SC2088  # a literal ~/ in the configured path, as weed reads it
+    if [[ "$config" == "~/"* ]]; then
+        config="${home}/${config#"~/"}"
+    elif [[ -n "$config" && "$config" != /* && -n "${RUN_DIR:-}" ]]; then
+        config="${RUN_DIR}/${config}"
+    fi
+    if [[ -n "$config" ]]; then
+        echo "$config"
+    fi
+    # weed works in RUN_DIR, or in the directory it inherits from this script without one
+    if [[ -n "${RUN_DIR:-}" ]]; then
+        echo "$RUN_DIR"
+    else
+        echo "$PWD"
+    fi
+    echo "${home}/.seaweedfs"
+    for dir in ${SEAWEEDFS_SECURITY_DIRS:-/usr/local/etc/seaweedfs /etc/seaweedfs}; do
+        echo "$dir"
+    done
+}
+
+# The security.toml weed loads: the first one in security_search_dirs, else empty
+security_toml_path() {
+    local dir
+    while IFS= read -r dir; do
+        if [[ -f "$dir/security.toml" ]]; then
+            echo "$dir/security.toml"
+            return 0
+        fi
+    done < <(security_search_dirs)
+    return 0
+}
+
+# Sets PROBE_MASTER_SCHEME and PROBE_VOLUME_SCHEME from security.toml FILE: https once
+# [https.master] or [https.volume] has a cert (weed then serves only HTTPS on that port),
+# and PROBE_TLS_ARGS from [https.client] when it is enabled: --cacert for the CA and
+# --cert/--key for the client certificate a server with a ca demands; relative paths
+# count from RUN_DIR, weed's working directory. Without FILE: http and no arguments.
+# An unreadable FILE warns and keeps http.
+load_probe_tls() {
+    local file=$1 line
+    PROBE_MASTER_SCHEME=http
+    PROBE_VOLUME_SCHEME=http
+    PROBE_TLS_ARGS=()
+    if [[ -z "$file" ]]; then
+        return 0
+    fi
+    while IFS= read -r line; do
+        case "$line" in
+            master=https) PROBE_MASTER_SCHEME=https ;;
+            volume=https) PROBE_VOLUME_SCHEME=https ;;
+            arg=*) PROBE_TLS_ARGS+=("${line#arg=}") ;;
+            warning=*) echo "Warning: ${line#warning=}" ;;
+        esac
+    done < <(python3 -c '
+import os, sys, tomllib
+run_dir = sys.argv[2]
+def path(p):
+    return os.path.join(run_dir, p) if run_dir and not os.path.isabs(p) else p
+try:
+    with open(sys.argv[1], "rb") as f:
+        conf = tomllib.load(f)
+except (OSError, tomllib.TOMLDecodeError) as e:
+    print("warning=cannot read %s (%s); readiness probes stay on http" % (sys.argv[1], e))
+    sys.exit(0)
+https = conf.get("https") if isinstance(conf.get("https"), dict) else {}
+def section(name):
+    s = https.get(name)
+    return s if isinstance(s, dict) else {}
+for name in ("master", "volume"):
+    if str(section(name).get("cert") or "").strip():
+        print(name + "=https")
+client = section("client")
+if client.get("enabled") in (True, "true"):
+    ca, cert, key = (str(client.get(k) or "").strip() for k in ("ca", "cert", "key"))
+    if ca:
+        print("arg=--cacert")
+        print("arg=" + path(ca))
+    if cert and key:
+        for a in ("--cert", path(cert), "--key", path(key)):
+            print("arg=" + a)
+' "$file" "${RUN_DIR:-}")
+}
+
 # GET URL for the readiness probes: the body on stdout; returns 0 on HTTP 200, 2 if the
 # server refuses (401 or 403, e.g. a -whiteList without this address), 1 otherwise.
 # -q (it must come first) skips ~/.curlrc and --noproxy '*' any proxy: the probes go
 # to this host, and a proxy that answers 403 would make every start wait the timeout.
 http_get() {
     local out code
-    out=$(curl -q --noproxy '*' -s -m 2 -w '\n%{http_code}' "$1" 2>/dev/null) || return 1
+    out=$(curl -q --noproxy '*' -s -m 2 "${PROBE_TLS_ARGS[@]}" -w '\n%{http_code}' "$1" 2>/dev/null) || return 1
     code=${out##*$'\n'}
     out=${out%$'\n'*}
     case "$code" in
@@ -203,7 +305,7 @@ http_get() {
 # Returns 0 if yes, 1 if not (yet), 2 if the master refuses the probe.
 master_has_leader() {
     local host=$1 port=$2 status rc=0
-    status=$(http_get "http://${host}:${port}/cluster/status") || rc=$?
+    status=$(http_get "${PROBE_MASTER_SCHEME}://${host}:${port}/cluster/status") || rc=$?
     if (( rc != 0 )); then
         return "$rc"
     fi
@@ -253,11 +355,11 @@ print(-1)
 volume_registered() {
     local host=$1 master_port=$2 volume_port=$3 volume_id=${4:-:$3}
     local status topology local_count master_count rc=0
-    status=$(http_get "http://${host}:${volume_port}/status") || rc=$?
+    status=$(http_get "${PROBE_VOLUME_SCHEME}://${host}:${volume_port}/status") || rc=$?
     if (( rc != 0 )); then
         return "$rc"
     fi
-    topology=$(http_get "http://${host}:${master_port}/dir/status") || rc=$?
+    topology=$(http_get "${PROBE_MASTER_SCHEME}://${host}:${master_port}/dir/status") || rc=$?
     if (( rc != 0 )); then
         return "$rc"
     fi
@@ -286,6 +388,13 @@ wait_for_server_data() {
             return 0
         fi
     done
+
+    local security
+    security=$(security_toml_path)
+    load_probe_tls "$security"
+    if [[ -n "$security" ]]; then
+        echo "Readiness probes: master over $PROBE_MASTER_SCHEME, volume over $PROBE_VOLUME_SCHEME ($security)"
+    fi
 
     local timeout host ip master_port volume_port volume_id with_volume=false
     local leader=unknown waited rc
@@ -409,6 +518,52 @@ wait_for_ready() {
     fi
 }
 
+# sudo option that keeps the variables named in SEAWEEDFS_PASS_ENV (comma or space
+# separated) for weed: sudo resets the environment, so a secret the unit passes in, such
+# as WEED_ADMIN_PASSWORD from an EnvironmentFile, would not reach weed otherwise. Only
+# WEED_* names; anything else is an error. Prints nothing when SEAWEEDFS_PASS_ENV is empty.
+sudo_env_option() {
+    local raw=${SEAWEEDFS_PASS_ENV:-} name
+    local -a names=()
+    for name in ${raw//,/ }; do
+        if [[ ! "$name" =~ ^WEED_[A-Z0-9_]+$ ]]; then
+            echo "Error: SEAWEEDFS_PASS_ENV may name only WEED_* variables, not '$name'" >&2
+            return 1
+        fi
+        names+=("$name")
+    done
+    if [[ ${#names[@]} -gt 0 ]]; then
+        local IFS=,
+        echo "--preserve-env=${names[*]}"
+    fi
+}
+
+# The weed command line into CMD: sudo to RUN_USER/RUN_GROUP if set (keeping the
+# SEAWEEDFS_PASS_ENV variables), WEED_BINARY, -config_dir, -logdir, SERVICE_TYPE, ARGS
+build_cmd() {
+    local env_option=""
+    CMD=()
+    if [[ -n "$RUN_USER" && -n "$RUN_GROUP" ]]; then
+        env_option=$(sudo_env_option) || return 1
+        CMD+=(sudo)
+        if [[ -n "$env_option" ]]; then
+            CMD+=("$env_option")
+        fi
+        CMD+=(-u "$RUN_USER" -g "$RUN_GROUP" --)
+    fi
+    CMD+=("$WEED_BINARY")
+    if [[ -n "$CONFIG_DIR" ]]; then
+        CMD+=(-config_dir "$CONFIG_DIR")
+    fi
+    if [[ -n "$LOGS_DIR" ]]; then
+        CMD+=(-logdir "$LOGS_DIR")
+    fi
+    CMD+=("$SERVICE_TYPE")
+    if [[ ${#ARGS[@]} -gt 0 ]]; then
+        CMD+=("${ARGS[@]}")
+    fi
+}
+
 # Run weed binary with proper signal handling
 run_weed() {
     # Start weed in background
@@ -521,15 +676,9 @@ main() {
     build_args "$ARGS_ELEMENT"
 
     # Build command array
-    CMD=()
-    if [[ -n "$RUN_USER" && -n "$RUN_GROUP" ]]; then
-        CMD+=(sudo -u "$RUN_USER" -g "$RUN_GROUP" --)
+    if ! build_cmd; then
+        exit 1
     fi
-    CMD+=("$WEED_BINARY")
-    [[ -n "$CONFIG_DIR" ]] && CMD+=(-config_dir "$CONFIG_DIR")
-    [[ -n "$LOGS_DIR" ]] && CMD+=(-logdir "$LOGS_DIR")
-    CMD+=("$SERVICE_TYPE")
-    [[ ${#ARGS[@]} -gt 0 ]] && CMD+=("${ARGS[@]}")
 
     echo "Executing: ${CMD[*]}"
 

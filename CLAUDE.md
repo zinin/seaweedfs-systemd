@@ -45,11 +45,13 @@ xmllint --noout --schema xsd/seaweedfs-systemd.xsd /etc/seaweedfs/services.xml
 
 **Dependency types**: `requires` (default), `binds-to`, `wants` — maps to systemd dependency directives
 
+**Environment through sudo**: `SEAWEEDFS_PASS_ENV` (only `WEED_*` names) becomes `sudo --preserve-env=…` — for secrets such as `WEED_ADMIN_PASSWORD` from a unit drop-in's `EnvironmentFile`
+
 ## Dependencies
 
 - `xmlstarlet` — XML parsing
 - `xmllint` (libxml2-utils) — XSD validation
-- `python3` — update scripts; at runtime, with `curl`, the readiness of `server` units (master leader and volume registration)
+- `python3` (3.11+, `tomllib`) — update scripts; at runtime, with `curl`, the readiness of `server` units (master leader and volume registration; over HTTPS with the client certificate from the `security.toml` weed loads)
 - `ss` (iproute2) — readiness of `server` units (listening ports)
 
 In CI/cloud environments, install missing deps first:

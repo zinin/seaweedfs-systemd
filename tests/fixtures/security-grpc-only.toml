@@ -1,0 +1,11 @@
+# mTLS on gRPC only: the HTTP ports stay plain
+[grpc]
+ca = "/x/ca.crt"
+
+[grpc.master]
+cert = "/x/n.crt"
+key = "/x/n.key"
+
+[grpc.client]
+cert = "/x/n.crt"
+key = "/x/n.key"
