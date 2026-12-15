@@ -184,6 +184,7 @@
         <xs:all>
             <xs:element name="allowUntrustedRemoteEndpoints" type="xs:boolean" minOccurs="0"/>
             <xs:element name="allowedOrigins" type="xs:string" minOccurs="0"/>
+            <xs:element name="assignBatch" type="xs:boolean" minOccurs="0"/>
             <xs:element name="collection" type="xs:string" minOccurs="0"/>
             <xs:element name="concurrentFileUploadLimit" type="xs:int" minOccurs="0"/>
             <xs:element name="concurrentUploadLimitMB" type="xs:int" minOccurs="0"/>
@@ -258,6 +259,7 @@
             <xs:element name="s3.port.lance" type="xs:int" minOccurs="0"/>
             <xs:element name="s3.preStopSeconds" type="xs:int" minOccurs="0"/>
             <xs:element name="s3.readerCacheSizeMB" type="xs:int" minOccurs="0"/>
+            <xs:element name="s3.region" type="xs:string" minOccurs="0"/>
             <xs:element name="s3.routedLookupTimeout" type="tns:GoDuration" minOccurs="0"/>
             <xs:element name="s3.tlsVerifyClientCert" type="xs:boolean" minOccurs="0"/>
             <xs:element name="s3.unreachableOwnerTTL" type="tns:GoDuration" minOccurs="0"/>
@@ -433,6 +435,7 @@
             <xs:element name="port.lance" type="xs:int" minOccurs="0"/>
             <xs:element name="preStopSeconds" type="xs:int" minOccurs="0"/>
             <xs:element name="readerCacheSizeMB" type="xs:int" minOccurs="0"/>
+            <xs:element name="region" type="xs:string" minOccurs="0"/>
             <xs:element name="routedLookupTimeout" type="tns:GoDuration" minOccurs="0"/>
             <xs:element name="tlsVerifyClientCert" type="xs:boolean" minOccurs="0"/>
             <xs:element name="unreachableOwnerTTL" type="tns:GoDuration" minOccurs="0"/>
@@ -517,6 +520,9 @@
             <xs:element name="readerCacheSizeMB" type="xs:int" minOccurs="0"/>
             <xs:element name="replication" type="xs:string" minOccurs="0"/>
             <xs:element name="sseS3Read" type="xs:boolean" minOccurs="0"/>
+            <xs:element name="sseS3Read.endpoint" type="xs:string" minOccurs="0"/>
+            <xs:element name="sseS3Write" type="xs:boolean" minOccurs="0"/>
+            <xs:element name="sseS3Write.endpoint" type="xs:string" minOccurs="0"/>
             <xs:element name="sys.novncache" type="xs:boolean" minOccurs="0"/>
             <xs:element name="ttl" type="xs:int" minOccurs="0"/>
             <xs:element name="umask" type="xs:string" minOccurs="0"/>
@@ -541,6 +547,7 @@
             <xs:element name="filer" type="xs:boolean" minOccurs="0"/>
             <xs:element name="filer.allowUntrustedRemoteEndpoints" type="xs:boolean" minOccurs="0"/>
             <xs:element name="filer.allowedOrigins" type="xs:string" minOccurs="0"/>
+            <xs:element name="filer.assignBatch" type="xs:boolean" minOccurs="0"/>
             <xs:element name="filer.collection" type="xs:string" minOccurs="0"/>
             <xs:element name="filer.concurrentFileUploadLimit" type="xs:int" minOccurs="0"/>
             <xs:element name="filer.concurrentUploadLimitMB" type="xs:int" minOccurs="0"/>
@@ -644,6 +651,7 @@
             <xs:element name="s3.port.lance" type="xs:int" minOccurs="0"/>
             <xs:element name="s3.preStopSeconds" type="xs:int" minOccurs="0"/>
             <xs:element name="s3.readerCacheSizeMB" type="xs:int" minOccurs="0"/>
+            <xs:element name="s3.region" type="xs:string" minOccurs="0"/>
             <xs:element name="s3.routedLookupTimeout" type="tns:GoDuration" minOccurs="0"/>
             <xs:element name="s3.tlsVerifyClientCert" type="xs:boolean" minOccurs="0"/>
             <xs:element name="s3.unreachableOwnerTTL" type="tns:GoDuration" minOccurs="0"/>
@@ -872,6 +880,7 @@
             <xs:element name="disableHttp" type="xs:boolean" minOccurs="0"/>
             <xs:element name="filer.allowUntrustedRemoteEndpoints" type="xs:boolean" minOccurs="0"/>
             <xs:element name="filer.allowedOrigins" type="xs:string" minOccurs="0"/>
+            <xs:element name="filer.assignBatch" type="xs:boolean" minOccurs="0"/>
             <xs:element name="filer.collection" type="xs:string" minOccurs="0"/>
             <xs:element name="filer.concurrentFileUploadLimit" type="xs:int" minOccurs="0"/>
             <xs:element name="filer.concurrentUploadLimitMB" type="xs:int" minOccurs="0"/>
@@ -967,6 +976,7 @@
             <xs:element name="s3.port.lance" type="xs:int" minOccurs="0"/>
             <xs:element name="s3.preStopSeconds" type="xs:int" minOccurs="0"/>
             <xs:element name="s3.readerCacheSizeMB" type="xs:int" minOccurs="0"/>
+            <xs:element name="s3.region" type="xs:string" minOccurs="0"/>
             <xs:element name="s3.routedLookupTimeout" type="tns:GoDuration" minOccurs="0"/>
             <xs:element name="s3.tlsVerifyClientCert" type="xs:boolean" minOccurs="0"/>
             <xs:element name="s3.unreachableOwnerTTL" type="tns:GoDuration" minOccurs="0"/>
