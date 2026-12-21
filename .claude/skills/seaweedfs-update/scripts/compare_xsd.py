@@ -33,6 +33,7 @@ EXCLUDE_COMMANDS = {
     "download", "export", "filer.cat", "filer.copy", "filer.meta.scan",
     "filer.meta.tail", "filer.sync.verify", "fix",
     "fix.recover",  # Offline, one-shot volume recovery.
+    "fragmentation",  # One-shot, read-only volume fragmentation report.
     "help", "mq.agent", "scaffold", "shell", "update", "upload", "version",
 }
 

@@ -220,6 +220,7 @@
             <xs:element name="port.readonly" type="xs:int" minOccurs="0"/>
             <xs:element name="rack" type="xs:string" minOccurs="0"/>
             <xs:element name="remoteCacheEvictThreshold" type="xs:float" minOccurs="0"/>
+            <xs:element name="remoteLazyFetch" type="xs:boolean" minOccurs="0"/>
             <xs:element name="s3" type="xs:boolean" minOccurs="0"/>
             <xs:element name="s3.allowBackslashInKey" type="xs:boolean" minOccurs="0"/>
             <xs:element name="s3.allowDeleteBucketNotEmpty" type="xs:boolean" minOccurs="0"/>
@@ -523,6 +524,7 @@
             <xs:element name="sseS3Read.endpoint" type="xs:string" minOccurs="0"/>
             <xs:element name="sseS3Write" type="xs:boolean" minOccurs="0"/>
             <xs:element name="sseS3Write.endpoint" type="xs:string" minOccurs="0"/>
+            <xs:element name="sseS3Write.incremental" type="xs:boolean" minOccurs="0"/>
             <xs:element name="sys.novncache" type="xs:boolean" minOccurs="0"/>
             <xs:element name="ttl" type="xs:int" minOccurs="0"/>
             <xs:element name="umask" type="xs:string" minOccurs="0"/>
@@ -569,6 +571,7 @@
             <xs:element name="filer.port.grpc" type="xs:int" minOccurs="0"/>
             <xs:element name="filer.port.public" type="xs:int" minOccurs="0"/>
             <xs:element name="filer.remoteCacheEvictThreshold" type="xs:float" minOccurs="0"/>
+            <xs:element name="filer.remoteLazyFetch" type="xs:boolean" minOccurs="0"/>
             <xs:element name="filer.saveToFilerLimit" type="xs:int" minOccurs="0"/>
             <xs:element name="filer.tusBasePath" type="xs:string" minOccurs="0"/>
             <xs:element name="filer.tusMaxSizeMB" type="xs:int" minOccurs="0"/>
@@ -677,6 +680,7 @@
             <xs:element name="volume.compactionMaxParallelCommits" type="xs:int" minOccurs="0"/>
             <xs:element name="volume.concurrentDownloadLimitMB" type="xs:int" minOccurs="0"/>
             <xs:element name="volume.concurrentUploadLimitMB" type="xs:int" minOccurs="0"/>
+            <xs:element name="volume.dat.readMode" type="xs:string" minOccurs="0"/>
             <xs:element name="volume.dir.idx" type="xs:string" minOccurs="0"/>
             <xs:element name="volume.disk" type="xs:string" minOccurs="0"/>
             <xs:element name="volume.fileSizeLimitMB" type="xs:int" minOccurs="0"/>
@@ -773,6 +777,7 @@
             <xs:element name="concurrentDownloadLimitMB" type="xs:int" minOccurs="0"/>
             <xs:element name="concurrentUploadLimitMB" type="xs:int" minOccurs="0"/>
             <xs:element name="cpuprofile" type="xs:string" minOccurs="0"/>
+            <xs:element name="dat.readMode" type="xs:string" minOccurs="0"/>
             <xs:element name="dataCenter" type="xs:string" minOccurs="0"/>
             <xs:element name="debug" type="xs:boolean" minOccurs="0"/>
             <xs:element name="debug.port" type="xs:int" minOccurs="0"/>
@@ -901,6 +906,7 @@
             <xs:element name="filer.port.grpc" type="xs:int" minOccurs="0"/>
             <xs:element name="filer.port.public" type="xs:int" minOccurs="0"/>
             <xs:element name="filer.remoteCacheEvictThreshold" type="xs:float" minOccurs="0"/>
+            <xs:element name="filer.remoteLazyFetch" type="xs:boolean" minOccurs="0"/>
             <xs:element name="filer.saveToFilerLimit" type="xs:int" minOccurs="0"/>
             <xs:element name="filer.tusBasePath" type="xs:string" minOccurs="0"/>
             <xs:element name="filer.tusMaxSizeMB" type="xs:int" minOccurs="0"/>
@@ -992,6 +998,7 @@
             <xs:element name="volume.compactionMaxParallelCommits" type="xs:int" minOccurs="0"/>
             <xs:element name="volume.concurrentDownloadLimitMB" type="xs:int" minOccurs="0"/>
             <xs:element name="volume.concurrentUploadLimitMB" type="xs:int" minOccurs="0"/>
+            <xs:element name="volume.dat.readMode" type="xs:string" minOccurs="0"/>
             <xs:element name="volume.dir.idx" type="xs:string" minOccurs="0"/>
             <xs:element name="volume.disk" type="xs:string" minOccurs="0"/>
             <xs:element name="volume.fileSizeLimitMB" type="xs:int" minOccurs="0"/>
